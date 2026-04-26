@@ -7,19 +7,18 @@ RUN docker-php-ext-install pdo pdo_mysql mbstring exif pcntl bcmath gd
 
 RUN a2enmod rewrite
 
-# 🔥 VERY IMPORTANT (Laravel public folder fix)
 ENV APACHE_DOCUMENT_ROOT /var/www/html/public
 
-WORKDIR /var/www/html
+# Apache config update
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
+RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf
 
+WORKDIR /var/www/html
 COPY . .
 
-# Composer install
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
 RUN composer install --no-dev --optimize-autoloader
 
-# Permission fix
 RUN chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 80
